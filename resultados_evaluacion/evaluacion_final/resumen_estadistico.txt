@@ -1,0 +1,92 @@
+RESUMEN ESTADÍSTICO: Q-LEARNING VS. ALEATORIO
+============================================================
+
+Réplicas Q-Learning: 5 | Réplicas aleatorio: 5 | Semillas de prueba: 30
+
+A. VARIABILIDAD DEL Q-LEARNING (recompensa nativa)
+------------------------------------------------------------
+  Desv. entre semillas, dentro de un mismo run (entorno)  :    57.13
+  Desv. entre medias de los runs (aprendizaje)            :    31.98
+  Nota: la segunda incluye un poco de ruido del entorno, porque cada media
+  se calcula con 30 semillas.
+
+  Run 0:   0.0 % de los steps en estados no vistos al entrenar
+  Run 1:   0.0 % de los steps en estados no vistos al entrenar
+  Run 2:   0.0 % de los steps en estados no vistos al entrenar
+  Run 3:   0.0 % de los steps en estados no vistos al entrenar
+  Run 4:   0.0 % de los steps en estados no vistos al entrenar
+
+B. COMPARACIÓN POR MÉTRICA
+------------------------------------------------------------
+
+[native_total_reward]
+  Q-Learning : media  -2529.29 | desv. entre runs   31.98
+  Aleatorio  : media  -2732.07 | desv. entre réplicas    8.36
+  Por runs     : dif  +202.78  IC95 [+177.15, +229.17]  p(Welch)=nan
+  Pareado/sem. : dif  +202.78  IC95 [+191.75, +214.31]  p(pareado)=nan  dz=6.37  Q > aleatorio en 30/30 semillas
+
+[completed_tasks]
+  Q-Learning : media    525.29 | desv. entre runs   23.55
+  Aleatorio  : media    368.17 | desv. entre réplicas    3.59
+  Por runs     : dif  +157.13  IC95 [+139.03, +176.01]  p(Welch)=nan
+  Pareado/sem. : dif  +157.13  IC95 [+149.59, +164.57]  p(pareado)=nan  dz=7.36  Q > aleatorio en 30/30 semillas
+
+[failed_tasks]
+  Q-Learning : media   3054.58 | desv. entre runs    8.63
+  Aleatorio  : media   3100.23 | desv. entre réplicas    5.63
+  Por runs     : dif   -45.65  IC95 [-53.58, -37.51]  p(Welch)=nan
+  Pareado/sem. : dif   -45.65  IC95 [-50.67, -41.09]  p(pareado)=nan  dz=-3.39  Q > aleatorio en 0/30 semillas
+
+[on_frac_sat0]   <- diagnóstico, no métrica principal
+  Q-Learning : media      0.67 | desv. entre runs    0.04
+  Aleatorio  : media      0.50 | desv. entre réplicas    0.00
+  Por runs     : dif    +0.17  IC95 [+0.13, +0.20]  p(Welch)=nan
+  Pareado/sem. : dif    +0.17  IC95 [+0.16, +0.18]  p(pareado)=nan  dz=5.81  Q > aleatorio en 30/30 semillas
+
+[on_frac_sat1]   <- diagnóstico, no métrica principal
+  Q-Learning : media      0.66 | desv. entre runs    0.05
+  Aleatorio  : media      0.50 | desv. entre réplicas    0.01
+  Por runs     : dif    +0.16  IC95 [+0.12, +0.19]  p(Welch)=nan
+  Pareado/sem. : dif    +0.16  IC95 [+0.15, +0.17]  p(pareado)=nan  dz=6.06  Q > aleatorio en 30/30 semillas
+
+[bd_n_tasks_exitosas]   <- diagnóstico, no métrica principal
+  Q-Learning : media    525.29 | desv. entre runs   23.55
+  Aleatorio  : media    368.17 | desv. entre réplicas    3.59
+  Por runs     : dif  +157.13  IC95 [+138.74, +175.78]  p(Welch)=nan
+  Pareado/sem. : dif  +157.13  IC95 [+149.73, +164.56]  p(pareado)=nan  dz=7.36  Q > aleatorio en 30/30 semillas
+
+[bd_n_tasks_fallidas_no_asignadas]   <- diagnóstico, no métrica principal
+  Q-Learning : media   3008.82 | desv. entre runs    4.96
+  Aleatorio  : media   3011.56 | desv. entre réplicas    4.53
+  Por runs     : dif    -2.74  IC95 [-7.85, +2.55]  p(Welch)=nan
+  Pareado/sem. : dif    -2.74  IC95 [-5.57, +0.07]  p(pareado)=nan  dz=-0.34  Q > aleatorio en 11/30 semillas
+
+[bd_n_tasks_fallidas_asignadas]   <- diagnóstico, no métrica principal
+  Q-Learning : media     45.76 | desv. entre runs    4.17
+  Aleatorio  : media     88.67 | desv. entre réplicas    1.26
+  Por runs     : dif   -42.91  IC95 [-46.28, -39.48]  p(Welch)=nan
+  Pareado/sem. : dif   -42.91  IC95 [-46.79, -39.29]  p(pareado)=nan  dz=-4.04  Q > aleatorio en 0/30 semillas
+
+[bd_n_satelites_descargados]   <- diagnóstico, no métrica principal
+  Q-Learning : media      0.00 | desv. entre runs    0.00
+  Aleatorio  : media      0.00 | desv. entre réplicas    0.00
+  Por runs     : dif    +0.00  IC95 [+0.00, +0.00]  p(Welch)=nan
+  Pareado/sem. : dif    +0.00  IC95 [+0.00, +0.00]  p(pareado)=nan  dz=nan  Q > aleatorio en 0/30 semillas
+
+[bd_n_satelites_ociosos]   <- diagnóstico, no métrica principal
+  Q-Learning : media     93.95 | desv. entre runs   15.68
+  Aleatorio  : media     81.51 | desv. entre réplicas    1.64
+  Por runs     : dif   +12.45  IC95 [-1.72, +22.24]  p(Welch)=nan
+  Pareado/sem. : dif   +12.45  IC95 [+8.42, +16.27]  p(pareado)=nan  dz=1.13  Q > aleatorio en 26/30 semillas
+
+[custom_total_reward]   <- diagnóstico, no métrica principal
+  Q-Learning : media  -2576.93 | desv. entre runs   35.91
+  Aleatorio  : media  -2822.37 | desv. entre réplicas    9.51
+  Por runs     : dif  +245.44  IC95 [+216.37, +274.04]  p(Welch)=nan
+  Pareado/sem. : dif  +245.44  IC95 [+231.02, +260.50]  p(pareado)=nan  dz=5.88  Q > aleatorio en 30/30 semillas
+
+CÓMO LEER ESTO
+  - 'Por runs' responde: ¿el MÉTODO (repetir el entrenamiento) supera al aleatorio?
+  - 'Pareado/sem.' responde: ¿en los mismos escenarios, el Q-Learning rinde más?
+  - Un IC que no contiene 0 indica una diferencia clara. dz es el tamaño del efecto
+    (aprox.: 0,2 pequeño, 0,5 mediano, 0,8 grande).

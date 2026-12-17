@@ -1,0 +1,31 @@
+REGISTRO DE EVALUACIÓN (prueba): Q-LEARNING VS. ALEATORIO
+
+final_q_tables          : ('resultados_entrega1/qlearning_ejecución_15/q_table.pkl',)
+checkpoint_dirs         : ()
+satellite_ids           : (1034, 736)
+num_users               : 100
+duration_s              : 5400.0
+step_s                  : 10.0
+congestion_threshold    : 2.5
+urgency_threshold_s     : 30.0
+train_seed_ranges       : ((1000, 1499), (11000, 11499), (12000, 12499), (13000, 13499), (14000, 14499))
+test_seed_start         : 3000
+num_test_seeds          : 2
+curve_seed_start        : 4000
+num_curve_seeds         : 5
+checkpoint_every        : 50
+num_train_episodes      : 500
+random_agent_seeds      : (0,)
+q_eval_seed             : 12345
+reward_weights          : {'alpha': 1.0, 'beta': 1.0, 'gamma': 2.0, 'delta': 0.05, 'epsilon': 0.02}
+runs_dir                : resultados_entrega1
+sens_base               : {'alpha': 0.25, 'gamma': 0.95, 'epsilon_decay': 0.995}
+sens_values             : {'alpha': (0.05, 0.25, 0.5), 'gamma': (0.8, 0.95, 0.99), 'epsilon_decay': (0.99, 0.995, 0.998)}
+sens_replicas           : (1, 2, 3)
+sens_seed_start         : 4000
+num_sens_seeds          : 10
+sens_checkpoint_every   : 100
+parte                   : prueba
+test_seeds              : [3000, 3001]
+curve_seeds             : [4000, 4001, 4002, 4003, 4004]
+fecha                   : 2026-12-03 14:43:49
