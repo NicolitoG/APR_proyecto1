@@ -1,0 +1,5 @@
+agent,replica,source,seed,native_total_reward,custom_total_reward,completed_tasks,failed_tasks,n_steps,unseen_state_frac,on_frac_sat0,on_frac_sat1,bd_n_tasks_exitosas,bd_n_tasks_fallidas_no_asignadas,bd_n_tasks_fallidas_asignadas,bd_n_satelites_descargados,bd_n_satelites_ociosos
+qlearning,0,resultados_entrega1/qlearning_ejecución_15/q_table.pkl,3000,-2503.0,-2531.699999999999,563,3066,540,0.0,0.7444444444444445,0.6407407407407407,563.0,3039.0,27.0,0.0,85.0
+qlearning,0,resultados_entrega1/qlearning_ejecución_15/q_table.pkl,3001,-2474.0,-2518.179999999999,555,3029,540,0.0,0.7722222222222223,0.5740740740740741,555.0,2986.0,43.0,0.0,59.0
+random,0,random_seed_0,3000,-2785.0,-2869.359999999999,356,3141,540,nan,0.49444444444444446,0.49074074074074076,356.0,3058.0,83.0,0.0,68.0
+random,0,random_seed_0,3001,-2645.0,-2721.479999999999,407,3052,540,nan,0.5092592592592593,0.524074074074074,407.0,2977.0,75.0,0.0,74.0
