@@ -19,6 +19,8 @@ from q_learning_agent import QLearningAgent
 from state_discretizer import discretize_observation
 from reward_function import compute_custom_reward
 
+import argparse
+
 
 # =====================================================================
 # 1. GESTIÓN DE CARPETAS Y REGISTROS
@@ -80,6 +82,13 @@ def save_training_hyperparameters(
         f"Usuarios             : {config.num_users}",
         f"Duración (s)         : {config.duration_s}",
         f"Semilla base         : {base_seed}",
+        "Paso de simulación (s)  : {config.step_s}",
+
+        "",
+        "[5. Semillas del run]",
+        f"k-seed               : {agent_params['seed'] - 42}",
+        f"Semilla agente       : {agent_params['seed']}",
+        f"Semillas de entorno  : {base_seed} - {base_seed + num_episodes - 1}",
         "==========================================================",
     ]
     txt_path.write_text("\n".join(lines) + "\n", encoding="utf-8")
@@ -181,12 +190,11 @@ def plot_learning_curve(episodes_data: list[dict], output_dir: Path) -> None:
 # 4. GUARDADO DE CHECKPOINTS
 # =====================================================================
 def save_checkpoints(output_dir: Path, agent: QLearningAgent, episodes_summary: list[dict]) -> None:
-    """Sobrescribe los archivos de salida con el progreso hasta el episodio actual."""
-    # 1. Guardar tabla Q
-    agent.save(output_dir / "q_table.pkl")
+    """Genera tablas Q intermedias y CSV de historial cada N episodios"""
     
     # 2. Guardar CSV de historial
     if episodes_summary:
+        agent.save(output_dir / f"q_table_ep{len(episodes_summary)}.pkl")
         csv_path = output_dir / "historial_episodios.csv"
         with csv_path.open("w", newline="", encoding="utf-8") as f:
             writer = csv.DictWriter(f, fieldnames=list(episodes_summary[0].keys()))
@@ -210,7 +218,15 @@ def train_agent(
     urgency_threshold_s: float = 30.0
 ) -> None:
     """Inicializa el entorno y el agente, corre el entrenamiento completo y guarda resultados."""
-    output_dir = get_next_train_dir()
+    #output_dir = get_next_train_dir()
+    p = agent_params
+    k = p["seed"] - 42
+    if (p["alpha"], p["gamma"], p["epsilon_decay"]) == (0.25, 0.95, 0.995):
+        name = f"qlearning_run_k{k}"
+    else:
+        name = f"qlearning_a{p['alpha']}_g{p['gamma']}_d{p['epsilon_decay']}_k{k}"
+    output_dir = Path("resultados_entrega1") / name
+    output_dir.mkdir(parents=True, exist_ok=False)
     start_time = time.perf_counter()
     start_datetime = datetime.now()
     print(f"\n[Inicio] Entrenando Q-Learning por {num_episodes} episodios.")
@@ -258,7 +274,7 @@ def train_agent(
             # ---------------------------------------------------------
             # Checkpoint y limpieza de memoria cada 10 episodios
             # ---------------------------------------------------------
-            if (ep + 1) % 10 == 0:
+            if (ep + 1) % 50 == 0:
                 save_checkpoints(output_dir, agent, episodes_summary)
                 gc.collect()  # Fuerza a Python a liberar memoria RAM huérfana
 
@@ -306,13 +322,18 @@ def train_agent(
 
 
 if __name__ == "__main__":
-    # Selección aleatoria de satélites
-    num_satellites = 10
-    random_satellite_ids = tuple(random.sample(range(1, 1081), num_satellites))
+    num_satellites = 2
+
+    parser = argparse.ArgumentParser(description="Entrenamiento de un agente Q-Learning para MeteoGym.")
+    parser.add_argument("-kseed", type=int, default=1 , help="Factor de semilla para el entrenamiento (default: 1).")
+    parser.add_argument("--alpha", type=float, default=0.25)
+    parser.add_argument("--gamma", type=float, default=0.95)
+    parser.add_argument("--eps-decay", type=float, default=0.995)
+    args = parser.parse_args()
 
     # A. Configuración del simulador
     sim_config = SimulationConfig(
-        satellite_ids=random_satellite_ids,
+        satellite_ids=(1034, 736), # IDs seleccionado aleatoriamente pero mantenidos fijos para explorar el mismo problema
         num_users=100,
         duration_s=5400.0,
         step_s=10.0,
@@ -320,21 +341,21 @@ if __name__ == "__main__":
     
     # B. Pesos de la recompensa
     pesos_recompensa = {
-        "alpha": 2.0,
+        "alpha": 1.0,
         "beta": 1.0,
-        "gamma": 1.5,
-        "delta": 0.1,
-        "epsilon": 0.2,
+        "gamma": 2.0,
+        "delta": 0.05,
+        "epsilon": 0.02,
     }
     
     # C. Hiperparámetros matemáticos del Q-Learning
     parametros_agente = {
-        "alpha": 0.1,             # Tasa de aprendizaje
-        "gamma": 0.95,            # Factor de descuento
+        "alpha": args.alpha,             # Tasa de aprendizajeS
+        "gamma": args.gamma,            # Factor de descuento
         "epsilon_start": 1.0,     # Exploración inicial (100%)
         "epsilon_min": 0.05,      # Exploración mínima remanente (5%)
-        "epsilon_decay": 0.99,    # Multiplicador por episodio
-        "seed": 42                # Semilla para el RNG interno del agente
+        "epsilon_decay": args.eps_decay,     # Multiplicador por episodio
+        "seed": 42 + args.kseed,    # Semilla para el RNG interno del agente varia para generalizar usuarios
     }
     
     # Ejecutar el entrenamiento
@@ -342,8 +363,8 @@ if __name__ == "__main__":
         config=sim_config,
         reward_weights=pesos_recompensa,
         agent_params=parametros_agente,
-        num_episodes=100,          # 400 episodios es un buen balance para empezar
-        base_seed=1000,           # Semilla base para generalizar usuarios
+        num_episodes=500,          # 400 episodios es un buen balance para empezar
+        base_seed=10000 + (1000 * args.kseed),           # Semilla base para generalizar usuarios
         congestion_threshold=2.5,
         urgency_threshold_s=30.0
     )
