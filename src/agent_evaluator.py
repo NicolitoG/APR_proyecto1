@@ -88,13 +88,13 @@ class EvalConfig:
     sens_base: dict = field(default_factory=lambda: {"alpha": 0.25, "gamma": 0.95, "epsilon_decay": 0.995})
     sens_values: dict = field(default_factory=lambda: {
         "alpha": (0.05, 0.25, 0.5),
-        "gamma": (0.8, 0.95, 0.99),
+        "gamma": (0.7, 0.8, 0.95),
         "epsilon_decay": (0.99, 0.995, 0.998),
     })
     sens_replicas: tuple[int, ...] = (1, 2, 3) 
     sens_seed_start: int = 4000                   # semillas de VALIDACIÓN (no las de prueba)
     num_sens_seeds: int = 10
-    sens_checkpoint_every: int = 100
+    sens_checkpoint_every: int = 500
  
     
     
@@ -533,16 +533,8 @@ AGENTS = ["random", "qlearning"]
 TEXT_2 = "#6b6b6b"
  
  
-def style_axes(ax, ylabel: str, title: str) -> None:
-    ax.set_title(title, loc="left", fontsize=11, fontweight="bold")
-    ax.set_ylabel(ylabel)
-    ax.grid(axis="y", color="#e6e6e6", linewidth=0.8)
-    ax.set_axisbelow(True)
-    for side in ("top", "right"):
-        ax.spines[side].set_visible(False)
-    ax.spines["left"].set_color("#bdbdbd")
-    ax.spines["bottom"].set_color("#bdbdbd")
-    ax.tick_params(colors=TEXT_2)
+def style_axes(ax, ylabel: str, title: str, title_size: int = 11) -> None:
+    ax.set_title(title, loc="left", fontsize=title_size, fontweight="bold")
  
  
 def plot_replicas(rows, out_dir: Path) -> None:
@@ -697,6 +689,85 @@ def plot_behavior(rows, out_dir: Path) -> None:
     fig.savefig(out_dir / "comportamiento.png", dpi=150)
     plt.close(fig)
 
+def plot_variability_by_run(rows, out_dir: Path, metric: str = "native_total_reward") -> None:
+    """Gráfico para presentar: una columna por entrenamiento del Q-Learning.
+ 
+    Dentro de cada columna (puntos claros) se ve la variabilidad del ENTORNO;
+    entre columnas (puntos grandes) se ve la variabilidad del APRENDIZAJE.
+    El aleatorio aparece como referencia: línea = media, franja = 95 % central de sus episodios.
+    """
+    by_rep = group(rows, "qlearning", lambda r: r["replica"])
+    rnd = np.array([r[metric] for r in rows if r["agent"] == "random"], dtype=float)
+    rng = np.random.default_rng(0)
+ 
+    with plt.rc_context({"font.size": 14}):
+        fig, ax = plt.subplots(figsize=(12, 6))
+        if len(rnd):
+            lo, hi = np.percentile(rnd, [2.5, 97.5])
+            ax.axhspan(lo, hi, color=COLORS["random"], alpha=0.10, linewidth=0)
+            ax.axhline(rnd.mean(), color=COLORS["random"], linestyle="--", linewidth=2)
+            ax.text(-0.42, hi - 8, "Aleatorio: línea = media, franja = 95 % de sus episodios",
+                    color="#c2531b", va="top", fontsize=12)
+        reps = sorted(by_rep)
+        for i, k in enumerate(reps):
+            v = np.array([r[metric] for r in by_rep[k]], dtype=float)
+            ax.scatter(i + rng.normal(0, 0.07, len(v)), v, s=22, color=COLORS["qlearning"], alpha=0.30, linewidths=0)
+            ax.scatter(i, v.mean(), s=140, color=COLORS["qlearning"], edgecolors="white", linewidths=2, zorder=4)
+        ax.set_xticks(range(len(reps)), [f"Entrenamiento\n{i + 1}" for i in range(len(reps))])
+        ax.set_xlim(-0.5, len(reps) - 0.5)
+        style_axes(ax, "Recompensa nativa por episodio",
+                   f"Q-Learning: {len(reps)} entrenamientos × {len(by_rep[reps[0]])} escenarios", title_size=16)
+        fig.text(0.01, 0.01, "Puntos claros: un escenario cada uno.  Punto grande: media del entrenamiento.",
+                 color=TEXT_2, fontsize=11)
+        fig.tight_layout(rect=(0, 0.04, 1, 1))
+        fig.savefig(out_dir / "variabilidad_por_entrenamiento.png", dpi=170)
+        plt.close(fig)
+ 
+ 
+def plot_behavior_presentation(rows, out_dir: Path) -> None:
+    """Gráfico para presentar: tiempo encendido por satélite y tareas completadas/fallidas asignadas.
+ 
+    Deja fuera las tareas fallidas no asignadas (son casi iguales para ambos agentes
+    y, por su tamaño, aplastarían las demás barras).
+    """
+    def mean(agent, key):
+        return np.mean([r[key] for r in rows if r["agent"] == agent])
+ 
+    on_keys = sorted(k for k in rows[0] if k.startswith("on_frac_"))
+    task_keys = [(k, name) for k, name in [("completed_tasks", "Completadas"),
+                                           ("bd_n_tasks_fallidas_asignadas", "Fallidas\n(asignadas)")]
+                 if k in rows[0]]
+    width = 0.38
+ 
+    with plt.rc_context({"font.size": 14}):
+        fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(14, 5.6))
+        for ax, keys, labels, fmt, offset in (
+            (ax1, on_keys, [f"Satélite {int(k.replace('on_frac_sat', '')) + 1}" for k in on_keys], "{:.0f} %", 1.5),
+            (ax2, [k for k, _ in task_keys], [n for _, n in task_keys], "{:.0f}", None),
+        ):
+            x = np.arange(len(keys))
+            top = 0.0
+            for i, agent in enumerate(AGENTS):
+                vals = [mean(agent, k) * (100 if ax is ax1 else 1) for k in keys]
+                top = max(top, max(vals, default=0))
+                bars = ax.bar(x + (i - 0.5) * width, vals, width * 0.94, color=COLORS[agent], label=LABELS[agent])
+                for bar, val in zip(bars, vals):
+                    pad = offset if offset is not None else 0.02 * top
+                    ax.text(bar.get_x() + bar.get_width() / 2, val + pad, fmt.format(val),
+                            ha="center", color="#333333")
+            ax.set_xticks(x, labels)
+            ax.set_ylim(0, top * (1.4 if ax is ax1 else 1.18))
+        style_axes(ax1, "% del tiempo encendido", "Tiempo encendido", title_size=16)
+        ax1.legend(frameon=False, loc="upper left", ncol=2)
+        style_axes(ax2, "Tareas por episodio (media)", "Tareas de los satélites", title_size=16)
+        fig.tight_layout()
+        fig.savefig(out_dir / "comportamiento_presentacion.png", dpi=170)
+        plt.close(fig)
+ 
+ 
+SENS_LABELS = {"alpha": "α (tasa de aprendizaje)", "gamma": "γ (descuento)", "epsilon_decay": "Decaimiento de ε"}
+SENS_RAMP = ["#84b9f3", "#257de0", "#0f4a96"] 
+
 SENS_LABELS = {"alpha": "α (tasa de aprendizaje)", "gamma": "γ (descuento)", "epsilon_decay": "Decaimiento de ε"}
 SENS_RAMP = ["#84b9f3", "#257de0", "#0f4a96"]
  
@@ -797,6 +868,8 @@ def run_analysis(out_dir: Path) -> None:
         plot_replicas(rows, out_dir)
         plot_paired(rows, out_dir)
         plot_behavior(rows, out_dir)
+        plot_variability_by_run(rows, out_dir)       # versión para presentación
+        plot_behavior_presentation(rows, out_dir)    # versión para presentación
     else:
         print(f"[AVISO] No existe {final_csv}: corre primero la parte 'final'.")
     if npz.exists():
@@ -818,9 +891,9 @@ def run_analysis(out_dir: Path) -> None:
 # 6. ORQUESTADOR PRINCIPAL
 # =====================================================================
 def build_config() -> EvalConfig:
-    """Define las rutas de las runs."""
+    """EDITA AQUÍ las rutas de tus runs."""
     base = Path("resultados_entrega1")
-    nuevos = [base / f"qlearning_run_k{k}" for k in (1, 2, 3, 4)] 
+    nuevos = [base / f"qlearning_run_k{k}" for k in (1, 2, 3, 4)]  # cambia si tus carpetas se llaman distinto
     return EvalConfig(
         final_q_tables=tuple(str(p) for p in
                              [base / "qlearning_ejecución_15" / "q_table.pkl"] + [d / "q_table.pkl" for d in nuevos]),
@@ -830,7 +903,9 @@ def build_config() -> EvalConfig:
  
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description="Evaluación Q-Learning vs. aleatorio en MeteoGym.")
-    parser.add_argument("parte", choices=["prueba", "final", "curvas", "analisis"])
+    parser.add_argument("parte", choices=["prueba", "final", "curvas", "sensibilidad", "analisis"])
+    parser.add_argument("--param", choices=["alpha", "gamma", "epsilon_decay"],
+                        help="Hiperparámetro a estudiar (solo para la parte 'sensibilidad').")
     parser.add_argument("--out", default="resultados_evaluacion/evaluacion_final",
                         help="Carpeta de resultados (la misma para todas las partes).")
     args = parser.parse_args()
@@ -857,5 +932,12 @@ if __name__ == "__main__":
         out_dir.mkdir(parents=True, exist_ok=True)
         save_metadata(cfg, out_dir, "curvas")
         run_curves(cfg, out_dir)
+    elif args.parte == "sensibilidad":
+        if args.param is None:
+            parser.error("la parte 'sensibilidad' necesita --param alpha|gamma|epsilon_decay")
+        cfg.validate(need_final=False)
+        out_dir.mkdir(parents=True, exist_ok=True)
+        save_metadata(cfg, out_dir, f"sensibilidad_{args.param}")
+        run_sensitivity(cfg, out_dir, args.param)
     else:
         run_analysis(out_dir)
